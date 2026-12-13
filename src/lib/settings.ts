@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { SoundId } from './audio'
+import type { Lang } from './i18n'
+
+export type ThemeId = 'night' | 'day' | 'mist' | 'peat' | 'mono'
+
+export interface Settings {
+  theme: ThemeId
+  dim: number
+  fontScale: number
+  reduceMotion: boolean
+  ambient: boolean
+  haptics: boolean
+  master: number
+  volumes: Record<SoundId, number>
+  pattern: string
+  lang: Lang
+}
+
+const KEY = 'tikho.settings.v1'
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const prefersLight =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches
+
+export const DEFAULTS: Settings = {
+  theme: prefersLight ? 'day' : 'night',
+  dim: 0.05,
+  fontScale: 1,
+  reduceMotion: prefersReducedMotion,
+  ambient: true,
+  haptics: false,
+  master: 0.8,
+  volumes: { rain: 0, ocean: 0, brown: 0, pink: 0, hum: 0, wind: 0 },
+  pattern: 'box',
+  lang: 'ru',
+}
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return { ...DEFAULTS }
+    const parsed = JSON.parse(raw) as Partial<Settings>
+    return {
+      ...DEFAULTS,
+      ...parsed,
+      volumes: { ...DEFAULTS.volumes, ...(parsed.volumes ?? {}) },
+    }
+  } catch {
+    return { ...DEFAULTS }
+  }
+}
+
+export function useSettings() {
+  const [settings, setSettings] = useState<Settings>(loadSettings)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings))
+    } catch {
+      /* storage full or blocked */
+    }
+  }, [settings])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = settings.theme
+    root.dataset.motion = settings.reduceMotion ? 'reduced' : 'full'
+    root.lang = settings.lang
+    root.style.setProperty('--font-scale', String(settings.fontScale))
+    root.style.setProperty('--dim', String(settings.dim))
+  }, [settings.theme, settings.reduceMotion, settings.fontScale, settings.dim, settings.lang])
+
+  const update = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }))
+  }, [])
+
+  return [settings, update] as const
+}
