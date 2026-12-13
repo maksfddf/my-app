@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { engine, SOUND_IDS, type SoundId } from './lib/audio'
 import { useSettings } from './lib/settings'
@@ -23,21 +23,14 @@ import {
   MoodIcon,
   SettingsIcon,
 } from './components/icons'
-import { SceneBoundary } from './components/SceneBoundary'
-import { hasWebGL } from './lib/webgl'
 import { setCalm } from './lib/calm'
-
-const SceneBackdrop = lazy(() =>
-  import('./three/Scene3D').then((module) => ({ default: module.SceneBackdrop }))
-)
 
 type Tab = 'checkin' | 'listen' | 'breathe' | 'ground' | 'phrases' | 'journal' | 'parents' | 'settings'
 
-const NAV: { id: Exclude<Tab, 'settings'>; key: string; Icon: typeof ListenIcon }[] = [
+const NAV: { id: Exclude<Tab, 'settings' | 'ground'>; key: string; Icon: typeof ListenIcon }[] = [
   { id: 'checkin', key: 'nav.checkin', Icon: MoodIcon },
   { id: 'listen', key: 'nav.listen', Icon: ListenIcon },
   { id: 'breathe', key: 'nav.breathe', Icon: BreatheIcon },
-  { id: 'ground', key: 'nav.ground', Icon: GroundIcon },
   { id: 'phrases', key: 'nav.phrases', Icon: ChatIcon },
   { id: 'journal', key: 'nav.journal', Icon: JournalIcon },
   { id: 'parents', key: 'nav.parents', Icon: GuideIcon },
@@ -45,82 +38,29 @@ const NAV: { id: Exclude<Tab, 'settings'>; key: string; Icon: typeof ListenIcon 
 
 const EMPTY: Record<SoundId, number> = { rain: 0, ocean: 0, brown: 0, pink: 0, hum: 0, wind: 0 }
 
+const DEFAULT_SOUND: SoundId = 'brown'
+
 export default function App() {
   const [settings, update] = useSettings()
   const [tab, setTab] = useState<Tab>('checkin')
+  const returnTab = useRef<Tab>('checkin')
   const [sos, setSos] = useState(false)
   const prevOcean = useRef(0)
   const mainRef = useRef<HTMLElement | null>(null)
   const t = (key: string) => tr(settings.lang, key)
-  const [sceneReady] = useState(() => hasWebGL())
-  const [compact, setCompact] = useState(
-    () => window.matchMedia('(max-width: 720px)').matches
-  )
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 720px)')
-    const onChange = (event: MediaQueryListEvent) => setCompact(event.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
+  const [pausedMix, setPausedMix] = useState<Record<SoundId, number> | null>(null)
+  const [timerMinutes, setTimerMinutes] = useState<number | null>(null)
+  const [timerEnd, setTimerEnd] = useState<number | null>(null)
+  const [timerLeft, setTimerLeft] = useState(0)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     setCalm(settings.reduceMotion)
   }, [settings.reduceMotion])
 
   useEffect(() => {
-    const host = mainRef.current
-    if (!host) return
-    let card: HTMLElement | null = null
-    let raf = 0
-    let px = 0
-    let py = 0
-
-    const clear = () => {
-      if (!card) return
-      card.style.removeProperty('--rx')
-      card.style.removeProperty('--ry')
-      card.classList.remove('is-tilted')
-      card = null
-    }
-
-    const apply = () => {
-      raf = 0
-      if (!card) return
-      const rect = card.getBoundingClientRect()
-      const dx = (px - (rect.left + rect.width / 2)) / rect.width
-      const dy = (py - (rect.top + rect.height / 2)) / rect.height
-      card.style.setProperty('--ry', `${(dx * 6).toFixed(2)}deg`)
-      card.style.setProperty('--rx', `${(-dy * 6).toFixed(2)}deg`)
-    }
-
-    const onMove = (event: PointerEvent) => {
-      const still =
-        event.pointerType !== 'mouse' ||
-        document.documentElement.dataset.motion === 'reduced' ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (still) return clear()
-      const next = (event.target as Element | null)?.closest<HTMLElement>('.card, .sound-card')
-      if (!next) return clear()
-      if (next !== card) {
-        clear()
-        card = next
-        card.classList.add('is-tilted')
-      }
-      px = event.clientX
-      py = event.clientY
-      if (!raf) raf = requestAnimationFrame(apply)
-    }
-
-    host.addEventListener('pointermove', onMove)
-    host.addEventListener('pointerleave', clear)
-    return () => {
-      host.removeEventListener('pointermove', onMove)
-      host.removeEventListener('pointerleave', clear)
-      if (raf) cancelAnimationFrame(raf)
-      clear()
-    }
-  }, [])
+    mainRef.current?.scrollTo({ top: 0 })
+  }, [tab])
 
   useEffect(() => {
     document.title = `${t('brand')} — ${t('brand.note')}`
@@ -134,6 +74,28 @@ export default function App() {
     for (const id of SOUND_IDS) engine.setVolume(id, settings.volumes[id])
   }, [settings.volumes])
 
+  useEffect(() => {
+    if (!timerEnd) {
+      setTimerLeft(0)
+      return
+    }
+    const tick = () => {
+      const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000))
+      setTimerLeft(left)
+      if (left === 0) {
+        engine.fadeOut(6)
+        update({ volumes: { ...EMPTY } })
+        setTimerEnd(null)
+        setTimerMinutes(null)
+        setNotice(t('listen.timerDone'))
+      }
+    }
+    tick()
+    const handle = window.setInterval(tick, 1000)
+    return () => window.clearInterval(handle)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timerEnd])
+
   const setVolume = (id: SoundId, value: number) => {
     engine.ensure()
     engine.setVolume(id, value)
@@ -144,6 +106,36 @@ export default function App() {
     engine.ensure()
     for (const id of SOUND_IDS) engine.setVolume(id, mix[id])
     update({ volumes: mix })
+    setPausedMix(null)
+    if (!SOUND_IDS.some((id) => mix[id] > 0)) setTimerEnd(null)
+  }
+
+  const startTimer = (minutes: number | null) => {
+    setTimerMinutes(minutes)
+    setTimerEnd(minutes ? Date.now() + minutes * 60_000 : null)
+    setNotice('')
+  }
+
+  const pauseAll = () => {
+    if (SOUND_IDS.some((id) => settings.volumes[id] > 0)) setPausedMix(settings.volumes)
+    engine.fadeOut(1.5)
+    update({ volumes: { ...EMPTY } })
+    setTimerEnd(null)
+    setNotice(t('listen.paused'))
+  }
+
+  const resumeAll = () => {
+    if (!pausedMix) return
+    applyMix(pausedMix)
+    setNotice('')
+  }
+
+  const startMySound = () => {
+    const sound = settings.mySound ?? DEFAULT_SOUND
+    applyMix({ ...EMPTY, [sound]: 0.5 })
+    update({ master: 0.5 })
+    startTimer(30)
+    setNotice(t('home.startedTimer'))
   }
 
   const openSos = () => {
@@ -158,17 +150,11 @@ export default function App() {
   }
 
   const playing = SOUND_IDS.some((id) => settings.volumes[id] > 0)
+  const other = (key: string) => tr(settings.lang === 'ru' ? 'en' : 'ru', key)
 
   return (
     <LangProvider value={settings.lang}>
-      <div className={`app ${sceneReady ? 'has-scene' : ''}`}>
-        {sceneReady && !compact ? (
-          <SceneBoundary>
-            <Suspense fallback={null}>
-              <SceneBackdrop calm={settings.reduceMotion} paused={tab === 'breathe'} />
-            </Suspense>
-          </SceneBoundary>
-        ) : null}
+      <div className="app">
         <div className="ambient" data-on={settings.ambient} aria-hidden="true">
           <span className="blob blob-a" />
           <span className="blob blob-b" />
@@ -183,7 +169,7 @@ export default function App() {
           <button
             type="button"
             className="brand"
-            onClick={() => setTab('listen')}
+            onClick={() => setTab('checkin')}
             aria-label={t('nav.home')}
           >
             <span className={`brand-mark ${playing ? 'is-live' : ''}`} aria-hidden="true">
@@ -192,6 +178,12 @@ export default function App() {
             <span className="brand-name">{t('brand')}</span>
             <span className="brand-note">{t('brand.note')}</span>
           </button>
+          {playing ? (
+            <button type="button" className="pause-btn" onClick={pauseAll}>
+              <span aria-hidden="true">❚❚</span>
+              {t('listen.stopAll')}
+            </button>
+          ) : null}
           <button
             type="button"
             className={`calm-toggle ${settings.reduceMotion ? 'is-on' : ''}`}
@@ -204,9 +196,7 @@ export default function App() {
             </span>
             <span className="calm-body">
               <span className="calm-label">{t('calm.label')}</span>
-              <span className="calm-state">
-                {settings.reduceMotion ? t('calm.on') : t('calm.off')}
-              </span>
+              <span className="calm-state">{settings.reduceMotion ? t('calm.on') : t('calm.off')}</span>
             </span>
             <span className="calm-switch" aria-hidden="true">
               <span className="calm-knob" />
@@ -236,7 +226,14 @@ export default function App() {
               className={`icon-btn ${tab === 'settings' ? 'is-on' : ''}`}
               aria-label={t('nav.settings')}
               aria-pressed={tab === 'settings'}
-              onClick={() => setTab(tab === 'settings' ? 'listen' : 'settings')}
+              onClick={() => {
+                if (tab === 'settings') {
+                  setTab(returnTab.current)
+                } else {
+                  returnTab.current = tab
+                  setTab('settings')
+                }
+              }}
             >
               <SettingsIcon />
             </button>
@@ -246,6 +243,10 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        <p className="notice" role="status" aria-live="polite">
+          {notice}
+        </p>
 
         <main className="main" id="main" ref={mainRef}>
           <AnimatePresence mode="wait" initial={false}>
@@ -260,6 +261,15 @@ export default function App() {
               {tab === 'checkin' ? (
                 <CheckInView
                   haptics={settings.haptics}
+                  mySound={settings.mySound}
+                  mySoundPlaying={playing && settings.mySound !== null}
+                  onQuickNoisy={startMySound}
+                  onQuickMuch={openSos}
+                  onQuickQuiet={() => {
+                    applyMix({ ...EMPTY })
+                    setTab('listen')
+                  }}
+                  onNext={(view) => setTab(view)}
                   onClose={() => setTab('listen')}
                   onMenu={() => setTab('settings')}
                 />
@@ -268,10 +278,18 @@ export default function App() {
                 <ListenView
                   volumes={settings.volumes}
                   master={settings.master}
+                  mySound={settings.mySound}
+                  timerMinutes={timerMinutes}
+                  timerLeft={timerLeft}
+                  paused={pausedMix !== null && !playing}
                   onVolume={setVolume}
                   onMaster={(value) => update({ master: value })}
                   onStopAll={() => applyMix(EMPTY)}
+                  onResume={resumeAll}
                   onPreset={applyMix}
+                  onSolo={(id) => applyMix({ ...EMPTY, [id]: settings.volumes[id] || 0.5 })}
+                  onMakeMine={(id) => update({ mySound: id })}
+                  onTimer={startTimer}
                   calm={settings.reduceMotion}
                 />
               ) : null}
@@ -283,7 +301,7 @@ export default function App() {
                 />
               ) : null}
               {tab === 'ground' ? <GroundView haptics={settings.haptics} /> : null}
-              {tab === 'phrases' ? <PhrasesView /> : null}
+              {tab === 'phrases' ? <PhrasesView speechRate={settings.speechRate} onSpeechRate={(speechRate) => update({ speechRate })} /> : null}
               {tab === 'journal' ? <JournalView /> : null}
               {tab === 'parents' ? <ParentsView /> : null}
               {tab === 'settings' ? <SettingsView settings={settings} update={update} /> : null}
@@ -298,16 +316,33 @@ export default function App() {
               type="button"
               className={`dock-btn ${tab === id ? 'is-on' : ''}`}
               aria-current={tab === id ? 'page' : undefined}
+              aria-describedby={`dock-alt-${id}`}
               onClick={() => setTab(id)}
             >
               <Icon />
               <span>{t(key)}</span>
-              <span className="sr-only">{tr(settings.lang === 'ru' ? 'en' : 'ru', key)}</span>
+              <span id={`dock-alt-${id}`} className="sr-only">
+                {other(key)}
+              </span>
             </button>
           ))}
         </nav>
 
-        {sos ? <SosOverlay onClose={closeSos} /> : null}
+        {sos ? (
+          <SosOverlay
+            name={settings.sosName}
+            phone={settings.sosPhone}
+            onCallMissing={() => {
+              closeSos()
+              setTab('settings')
+            }}
+            onGround={() => {
+              closeSos()
+              setTab('ground')
+            }}
+            onClose={closeSos}
+          />
+        ) : null}
 
         <div className="dim" aria-hidden="true" />
         <div className="grain" aria-hidden="true" />

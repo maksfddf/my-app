@@ -181,7 +181,44 @@ export function ParentsView() {
         </span>
       </div>
 
-      <div className="parents-stages">
+      <div className="parents-today">
+        <p className="eyebrow">{t('parents.todayMode')}</p>
+        {(() => {
+          const step = STAGES.flatMap((stage) =>
+            stage.steps.map((item) => ({ stage, step: item }))
+          ).find((item) => !done.has(item.step.id))
+          return step ? (
+            <>
+              <h3>{t(step.stage.title)}</h3>
+              <p className="parents-today-step">{t(step.step.key)}</p>
+              <div className="parents-today-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => toggle(step.step.id)}
+                >
+                  {t('parents.todayNext')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() =>
+                    document
+                      .getElementById('parents-stages')
+                      ?.scrollIntoView({ block: 'start' })
+                  }
+                >
+                  {t('parents.todayModeOff')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="parents-today-step">{t('parents.todayDone')}</p>
+          )
+        })()}
+      </div>
+
+      <div className="parents-stages" id="parents-stages">
         {STAGES.map((stage) => (
           <article key={stage.id} className="parents-stage">
             <h3>{t(stage.title)}</h3>

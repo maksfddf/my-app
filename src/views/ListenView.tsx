@@ -1,7 +1,5 @@
-import { lazy, Suspense } from 'react'
 import type { SoundId } from '../lib/audio'
 import { Card, Slider } from '../components/ui'
-import { SceneBoundary } from '../components/SceneBoundary'
 import { useT } from '../lib/i18n'
 import {
   BreezeIcon,
@@ -29,11 +27,9 @@ const PRESETS: { id: string; key: string; mix: Partial<Record<SoundId, number>> 
   { id: 'air', key: 'preset.wind', mix: { wind: 0.5 } },
 ]
 
-const EMPTY: Record<SoundId, number> = { rain: 0, ocean: 0, brown: 0, pink: 0, hum: 0, wind: 0 }
+const TIMERS = [15, 30, 60]
 
-const HeroOrb = lazy(() =>
-  import('../three/Scene3D').then((module) => ({ default: module.HeroOrb }))
-)
+const EMPTY: Record<SoundId, number> = { rain: 0, ocean: 0, brown: 0, pink: 0, hum: 0, wind: 0 }
 
 function mixOf(preset: (typeof PRESETS)[number]): Record<SoundId, number> {
   return { ...EMPTY, ...preset.mix }
@@ -50,22 +46,42 @@ function greetingKey(): string {
 export function ListenView({
   volumes,
   master,
+  mySound,
+  timerMinutes,
+  timerLeft,
+  paused,
   onVolume,
   onMaster,
   onStopAll,
+  onResume,
   onPreset,
+  onSolo,
+  onMakeMine,
+  onTimer,
   calm,
 }: {
   volumes: Record<SoundId, number>
   master: number
+  mySound: SoundId | null
+  timerMinutes: number | null
+  timerLeft: number
+  paused: boolean
   onVolume: (id: SoundId, value: number) => void
   onMaster: (value: number) => void
   onStopAll: () => void
+  onResume: () => void
   onPreset: (mix: Record<SoundId, number>) => void
+  onSolo: (id: SoundId) => void
+  onMakeMine: (id: SoundId) => void
+  onTimer: (minutes: number | null) => void
   calm: boolean
 }) {
   const { t } = useT()
   const activeCount = SOUNDS.filter((sound) => volumes[sound.id] > 0).length
+  const left =
+    timerLeft > 0
+      ? `${Math.floor(timerLeft / 60)}:${String(timerLeft % 60).padStart(2, '0')}`
+      : ''
 
   return (
     <section className="view" aria-labelledby="listen-title">
@@ -94,14 +110,6 @@ export function ListenView({
 
       <Card className="master-card">
         <div className="master-main">
-          <div className="master-orb" aria-hidden="true">
-            <span className="orb-halo" />
-            <SceneBoundary fallback={<span className="orb-fallback" />}>
-              <Suspense fallback={<span className="orb-fallback" />}>
-                <HeroOrb calm={calm} active={activeCount} level={master} />
-              </Suspense>
-            </SceneBoundary>
-          </div>
           <div className="master-copy">
             <p className="kicker">{t('listen.master')}</p>
             <p className="big-num">
@@ -121,17 +129,50 @@ export function ListenView({
                 ? `${t('listen.layers')} 1. ${t('listen.oneLayer')}`
                 : `${t('listen.layers')} ${activeCount}.`}
           </p>
-          <button type="button" className="btn btn-ghost" onClick={onStopAll}>
-            {t('listen.stopAll')}
-          </button>
+          {paused ? (
+            <button type="button" className="btn btn-ghost" onClick={onResume}>
+              {t('listen.resume')}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost" onClick={onStopAll}>
+              {t('listen.stopAll')}
+            </button>
+          )}
         </div>
       </Card>
+
+      <div className="timer-row" role="group" aria-label={t('listen.timer')}>
+        <span className="timer-label">{t('listen.timer')}</span>
+        {TIMERS.map((minutes) => (
+          <button
+            key={minutes}
+            type="button"
+            className={`timer-chip ${timerMinutes === minutes ? 'is-on' : ''}`}
+            aria-pressed={timerMinutes === minutes}
+            onClick={() => onTimer(timerMinutes === minutes ? null : minutes)}
+          >
+            {minutes} {t('listen.min')}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`timer-chip ${timerMinutes === null ? 'is-on' : ''}`}
+          aria-pressed={timerMinutes === null}
+          onClick={() => onTimer(null)}
+        >
+          {t('listen.timerOff')}
+        </button>
+        <span className="timer-left" role="status" aria-live="polite">
+          {timerMinutes !== null && left ? `${t('listen.timerLeft')} ${left}` : ''}
+        </span>
+      </div>
 
       <div className="sound-grid">
         {SOUNDS.map((sound) => {
           const value = volumes[sound.id]
           const on = value > 0
           const Icon = sound.Icon
+          const mine = mySound === sound.id
           return (
             <div key={sound.id} className={`sound-card ${on ? 'is-on' : ''}`}>
               <button
@@ -147,6 +188,7 @@ export function ListenView({
                   </span>
                   <span className="sound-copy">
                     <span className="sound-name">{t(sound.name)}</span>
+                    {mine ? <span className="sound-mine">{t('listen.mine')}</span> : null}
                   </span>
                   <span className="sound-dot" aria-hidden="true" />
                 </span>
@@ -162,6 +204,24 @@ export function ListenView({
                 <span className="sound-level" aria-hidden="true">
                   {Math.round(value * 100)}
                 </span>
+              </div>
+              <div className="sound-actions">
+                <button
+                  type="button"
+                  className="mini-btn"
+                  aria-label={`${t('listen.soloAria')}: ${t(sound.name)}`}
+                  onClick={() => onSolo(sound.id)}
+                >
+                  {t('listen.solo')}
+                </button>
+                <button
+                  type="button"
+                  className={`mini-btn ${mine ? 'is-on' : ''}`}
+                  aria-pressed={mine}
+                  onClick={() => onMakeMine(sound.id)}
+                >
+                  {t('listen.makeMine')}
+                </button>
               </div>
             </div>
           )

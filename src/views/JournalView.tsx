@@ -50,6 +50,33 @@ export function JournalView() {
 
   const remove = (id: string) => persist(entries.filter((entry) => entry.id !== id))
 
+  const exportCsv = () => {
+    const head = ['date', 'time', 'mood', 'helps']
+    const rows = entries.map((entry) => {
+      const date = new Date(entry.ts)
+      const stamp = date.toISOString().slice(0, 10)
+      const time = date.toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+      const mood = entry.mood ? t(`mood.${entry.mood}`) : ''
+      const helps = entry.helps.map((tag) => t(`tag.${tag}`)).join('; ')
+      return [stamp, time, mood, helps]
+    })
+    const csv = [head, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\r\n')
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `tikho-diary-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
+
   const weekCount = entries.filter((entry) => Date.now() - entry.ts < WEEK).length
   const topHelp = (() => {
     const tally = new Map<string, number>()
@@ -89,6 +116,38 @@ export function JournalView() {
         <button type="button" className="btn btn-primary" onClick={logNow}>
           {t('journal.log')}
         </button>
+        <div className="journal-actions">
+          <button type="button" className="btn btn-ghost" onClick={exportCsv} disabled={entries.length === 0}>
+            {t('journal.export')}
+          </button>
+          {confirmId === 'all' ? (
+            <span className="entry-confirm">
+              <span>{t('journal.clearSure')}</span>
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={() => {
+                  persist([])
+                  setConfirmId(null)
+                }}
+              >
+                {t('journal.clearYes')}
+              </button>
+              <button type="button" className="btn btn-small" onClick={() => setConfirmId(null)}>
+                {t('journal.clearNo')}
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setConfirmId('all')}
+              disabled={entries.length === 0}
+            >
+              {t('journal.clear')}
+            </button>
+          )}
+        </div>
       </Card>
 
       {entries.length === 0 ? (

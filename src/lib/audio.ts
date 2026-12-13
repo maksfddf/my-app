@@ -213,6 +213,27 @@ class SoundEngine {
     }
   }
 
+  fadeOut(seconds: number): void {
+    if (!this.ctx) return
+    const now = this.ctx.currentTime
+    for (const [id, track] of this.tracks) {
+      track.vol.gain.cancelScheduledValues(now)
+      track.vol.gain.setTargetAtTime(0, now, Math.max(0.05, seconds / 3))
+      this.tracks.delete(id)
+      const extra = track
+      window.setTimeout(() => {
+        try {
+          extra.src.stop()
+          extra.extras.forEach((node) => node.stop())
+        } catch {
+          /* already stopped */
+        }
+        extra.vol.disconnect()
+      }, seconds * 1000 + 200)
+    }
+    for (const id of this.wanted.keys()) this.wanted.set(id, 0)
+  }
+
   volumeOf(id: SoundId): number {
     return this.wanted.get(id) ?? 0
   }

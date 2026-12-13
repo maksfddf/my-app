@@ -1,14 +1,18 @@
+export type PhraseCategory = 'need' | 'no' | 'feel' | 'body' | 'people' | 'overload'
+
 export type CustomPhrase = {
   id: string
   text: string
   audio?: string
+  category?: PhraseCategory
+  pinned?: boolean
   createdAt: number
 }
 
 const KEY = 'tikho.phrases.v2'
 const LEGACY_KEY = 'tikho.phrases.v1'
 
-export const MAX_PHRASES = 24
+export const MAX_PHRASES = 60
 export const MAX_AUDIO_BYTES = 1_200_000
 
 function isPhrase(value: unknown): value is CustomPhrase {
@@ -18,7 +22,9 @@ function isPhrase(value: unknown): value is CustomPhrase {
     typeof item.id === 'string' &&
     typeof item.text === 'string' &&
     typeof item.createdAt === 'number' &&
-    (item.audio === undefined || typeof item.audio === 'string')
+    (item.audio === undefined || typeof item.audio === 'string') &&
+    (item.category === undefined || typeof item.category === 'string') &&
+    (item.pinned === undefined || typeof item.pinned === 'boolean')
   )
 }
 

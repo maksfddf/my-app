@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { SoundId } from './audio'
 import type { Lang } from './i18n'
 
-export type ThemeId = 'night' | 'day' | 'mist' | 'peat' | 'mono'
+export type ThemeId = 'night' | 'day' | 'mist' | 'peat' | 'mono' | 'quiet'
 
 export interface Settings {
   theme: ThemeId
@@ -13,6 +13,11 @@ export interface Settings {
   haptics: boolean
   master: number
   volumes: Record<SoundId, number>
+  mySound: SoundId | null
+  pinned: string[]
+  sosName: string
+  sosPhone: string
+  speechRate: number
   pattern: string
   lang: Lang
 }
@@ -23,15 +28,23 @@ const THEME_KEY = 'tikho.theme.v2'
 const prefersReducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const prefersMoreContrast =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-contrast: more)').matches
+
 export const DEFAULTS: Settings = {
-  theme: 'night',
+  theme: prefersMoreContrast ? 'day' : 'night',
   dim: 0.05,
   fontScale: 1,
   reduceMotion: prefersReducedMotion,
-  ambient: true,
+  ambient: !prefersMoreContrast,
   haptics: false,
   master: 0.8,
   volumes: { rain: 0, ocean: 0, brown: 0, pink: 0, hum: 0, wind: 0 },
+  mySound: null,
+  pinned: [],
+  sosName: '',
+  sosPhone: '',
+  speechRate: 0.95,
   pattern: 'box',
   lang: 'ru',
 }

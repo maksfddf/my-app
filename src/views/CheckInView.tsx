@@ -1,14 +1,20 @@
-import { useRef, useState } from 'react'
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from 'framer-motion'
-import { MOODS, newEntry, loadEntries, saveEntries, type MoodFace, type MoodId } from '../lib/journal'
-import { useT, tr, type Lang } from '../lib/i18n'
+import { useState, type CSSProperties } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { MOODS, newEntry, loadEntries, saveEntries, type MoodId } from '../lib/journal'
+import { useT, tr } from '../lib/i18n'
 import { CloseIcon } from '../components/icons'
+
+type NextView = 'listen' | 'breathe' | 'ground'
+
+const CALMER: MoodId[] = ['excited', 'joyful', 'grateful', 'energized']
+const HEAVY: MoodId[] = ['sensitive', 'confused', 'stressed', 'angry', 'insecure', 'hurt', 'guilty']
+
+function nextFor(mood: MoodId | null): { view: NextView; key: string } {
+  if (mood && CALMER.includes(mood)) return { view: 'listen', key: 'checkin.nextCalm' }
+  if (mood && HEAVY.includes(mood)) return { view: 'breathe', key: 'checkin.nextBreathe' }
+  if (mood === 'bored') return { view: 'ground', key: 'checkin.nextGround' }
+  return { view: 'listen', key: 'checkin.next' }
+}
 
 function ExpandIcon() {
   return (
@@ -28,85 +34,58 @@ function MoreIcon() {
   )
 }
 
-function MoodCard({
-  mood,
-  index,
-  active,
-  label,
-  altLabel,
-  altLang,
-  onPick,
-  haptics,
-}: {
-  mood: MoodFace
-  index: number
-  active: boolean
-  label: string
-  altLabel: string
-  altLang: Lang
-  onPick: (id: MoodId) => void
-  haptics: boolean
-}) {
-  const reduce = useReducedMotion()
-  const rx = useSpring(0, { stiffness: 240, damping: 18, mass: 0.6 })
-  const ry = useSpring(0, { stiffness: 240, damping: 18, mass: 0.6 })
-  const mx = useMotionValue(50)
-  const my = useMotionValue(50)
-  const shine = useMotionTemplate`radial-gradient(80px circle at ${mx}% ${my}%, rgba(255,255,255,0.85), rgba(255,255,255,0) 62%)`
-  const ref = useRef<HTMLButtonElement | null>(null)
-
-  const tilt = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (reduce || event.pointerType !== 'mouse' || !ref.current) return
-    const rect = ref.current.getBoundingClientRect()
-    const dx = (event.clientX - rect.left) / rect.width - 0.5
-    const dy = (event.clientY - rect.top) / rect.height - 0.5
-    ry.set(dx * 18)
-    rx.set(-dy * 18)
-    mx.set((dx + 0.5) * 100)
-    my.set((dy + 0.5) * 100)
-  }
-
-  const reset = () => {
-    rx.set(0)
-    ry.set(0)
-    mx.set(50)
-    my.set(50)
-  }
-
+function NoisyIcon() {
   return (
-    <motion.button
-      ref={ref}
-      type="button"
-      className={`mood ${active ? 'is-on' : ''}`}
-      aria-pressed={active}
-      aria-labelledby={`mood-${mood.id}-name mood-${mood.id}-alt`}
-      initial={reduce ? false : { opacity: 0, y: 26, scale: 0.82 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 180, damping: 15, delay: 0.05 + index * 0.035 }}
-      whileTap={{ scale: 0.93 }}
-      whileHover={reduce ? undefined : { scale: 1.06 }}
-      style={reduce ? undefined : { rotateX: rx, rotateY: ry, transformPerspective: 820 }}
-      onPointerMove={tilt}
-      onPointerLeave={reset}
-      onClick={() => {
-        if (haptics && 'vibrate' in navigator) navigator.vibrate(8)
-        onPick(mood.id)
-      }}
-    >
-      <motion.span className="mood-shine" style={{ background: shine }} aria-hidden="true" />
-      <img src={mood.img} alt="" width={120} height={120} draggable={false} />
-      <span className="mood-name" id={`mood-${mood.id}-name`}>{label}</span>
-      <span className="sr-only" id={`mood-${mood.id}-alt`} lang={altLang}>{altLabel}</span>
-    </motion.button>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 9c2-2 4 2 6 0s4 2 6 0 4 2 6 0M3 14c2-2 4 2 6 0s4 2 6 0 4 2 6 0M3 19c2-2 4 2 6 0s4 2 6 0 4 2 6 0" />
+    </svg>
+  )
+}
+
+function MuchIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 10h.01M16 10h.01M8.5 16c1-1.2 2.2-1.8 3.5-1.8s2.5.6 3.5 1.8" />
+    </svg>
+  )
+}
+
+function QuietIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+    </svg>
+  )
+}
+
+function SoundIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 10v4h3l4 3V7L7 10H4z" />
+      <path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" />
+    </svg>
   )
 }
 
 export function CheckInView({
   haptics,
+  mySound,
+  mySoundPlaying,
+  onQuickNoisy,
+  onQuickMuch,
+  onQuickQuiet,
+  onNext,
   onClose,
   onMenu,
 }: {
   haptics: boolean
+  mySound: string | null
+  mySoundPlaying: boolean
+  onQuickNoisy: () => void
+  onQuickMuch: () => void
+  onQuickQuiet: () => void
+  onNext: (view: NextView) => void
   onClose: () => void
   onMenu: () => void
 }) {
@@ -130,103 +109,117 @@ export function CheckInView({
       })
     : null
 
+  const next = nextFor(picked)
+
   return (
     <section className={`checkin ${wide ? 'is-wide' : ''}`}>
       <header className="checkin-top">
-        <motion.button
-          type="button"
-          className="round-btn"
-          aria-label={t('checkin.close')}
-          whileTap={{ scale: 0.92 }}
-          whileHover={reduce ? undefined : { scale: 1.06 }}
-          onClick={onClose}
-        >
+        <button type="button" className="round-btn" aria-label={t('checkin.close')} onClick={onClose}>
           <CloseIcon />
-        </motion.button>
+        </button>
         <div className="checkin-head">
-          <motion.p
-            className="checkin-kicker"
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
-          >
-            {t('checkin.kicker')}
-          </motion.p>
-          <motion.h2
-            className="checkin-title"
-            initial={reduce ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 120, damping: 16, delay: 0.1 }}
-          >
-            {t('checkin.title')}
-          </motion.h2>
+          <p className="checkin-kicker">{t('checkin.kicker')}</p>
+          <h2 className="checkin-title">{t('checkin.title')}</h2>
         </div>
         <div className="checkin-actions">
-          <motion.button
+          <button
             type="button"
             className="round-btn"
             aria-label={t('checkin.expand')}
             aria-pressed={wide}
-            whileTap={{ scale: 0.92 }}
-            whileHover={reduce ? undefined : { scale: 1.06 }}
             onClick={() => setWide((value) => !value)}
           >
             <ExpandIcon />
-          </motion.button>
-          <motion.button
-            type="button"
-            className="round-btn"
-            aria-label={t('checkin.menu')}
-            whileTap={{ scale: 0.92 }}
-            whileHover={reduce ? undefined : { scale: 1.06 }}
-            onClick={onMenu}
-          >
+          </button>
+          <button type="button" className="round-btn" aria-label={t('checkin.menu')} onClick={onMenu}>
             <MoreIcon />
-          </motion.button>
+          </button>
         </div>
       </header>
 
+      <div className="quick" role="group" aria-label={t('home.quick')}>
+        <button type="button" className="quick-btn" onClick={onQuickNoisy}>
+          <span className="quick-icon" aria-hidden="true"><NoisyIcon /></span>
+          <span className="quick-text">
+            <strong>{t('home.noisy')}</strong>
+            <span>{t('home.noisyHint')}</span>
+          </span>
+        </button>
+        <button type="button" className="quick-btn" onClick={onQuickMuch}>
+          <span className="quick-icon" aria-hidden="true"><MuchIcon /></span>
+          <span className="quick-text">
+            <strong>{t('home.much')}</strong>
+            <span>{t('home.muchHint')}</span>
+          </span>
+        </button>
+        <button type="button" className="quick-btn" onClick={onQuickQuiet}>
+          <span className="quick-icon" aria-hidden="true"><QuietIcon /></span>
+          <span className="quick-text">
+            <strong>{t('home.quiet')}</strong>
+            <span>{t('home.quietHint')}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`quick-btn quick-mine ${mySoundPlaying ? 'is-live' : ''}`}
+          onClick={onQuickNoisy}
+        >
+          <span className="quick-icon" aria-hidden="true"><SoundIcon /></span>
+          <span className="quick-text">
+            <strong>{mySound && mySoundPlaying ? t('home.mySoundOn') : t('home.mySound')}</strong>
+            <span>{mySound ? t(`sound.${mySound}`) : t('home.mySoundHint')}</span>
+          </span>
+        </button>
+      </div>
+
+      <p className="quick-or">{t('home.orMood')}</p>
+
       <div className="mood-grid" role="group" aria-label={t('checkin.title')}>
         {MOODS.map((mood, index) => (
-          <MoodCard
+          <motion.button
             key={mood.id}
-            mood={mood}
-            index={index}
-            active={picked === mood.id}
-            label={t(`mood.${mood.id}`)}
-            altLabel={tr(lang === 'ru' ? 'en' : 'ru', `mood.${mood.id}`)}
-            altLang={lang === 'ru' ? 'en' : 'ru'}
-            onPick={pick}
-            haptics={haptics}
-          />
+            type="button"
+            className={`mood ${picked === mood.id ? 'is-on' : ''}`}
+            aria-pressed={picked === mood.id}
+            aria-label={t(`mood.${mood.id}`)}
+            aria-describedby={`mood-${mood.id}-alt`}
+            initial={reduce ? false : { opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: reduce ? 0 : 0.03 + index * 0.025 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => {
+              if (haptics && 'vibrate' in navigator) navigator.vibrate(8)
+              pick(mood.id)
+            }}
+          >
+            <span className="mood-face" style={{ '--tint': mood.tint } as CSSProperties}>
+              <img src={mood.img} alt="" width={96} height={96} draggable={false} loading="lazy" />
+            </span>
+            <span className="mood-name" id={`mood-${mood.id}-name`}>{t(`mood.${mood.id}`)}</span>
+            <span className="sr-only" id={`mood-${mood.id}-alt`} lang={lang === 'ru' ? 'en' : 'ru'}>
+              {tr(lang === 'ru' ? 'en' : 'ru', `mood.${mood.id}`)}
+            </span>
+          </motion.button>
         ))}
       </div>
 
-      <motion.div
-        className="checkin-sheet"
-        initial={reduce ? false : { opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 130, damping: 18, delay: 0.35 }}
-      >
+      <div className="checkin-sheet">
         <div className="sheet-panel">
           <span className="sheet-label">{t('checkin.selected')}</span>
-          <span className="sheet-value">
-            {picked ? t(`mood.${picked}`) : t('checkin.none')}
-          </span>
-          <span className="sheet-hint">
+          <span className="sheet-value">{picked ? t(`mood.${picked}`) : t('checkin.none')}</span>
+          <span className="sheet-hint" role="status" aria-live="polite">
             {time ? `${t('mood.saved')} · ${time}` : t('checkin.hint')}
           </span>
         </div>
-        <motion.button
+        <button
           type="button"
           className="sheet-cta"
-          whileTap={{ scale: 0.96 }}
-          onClick={onClose}
+          onClick={() => (picked ? onNext(next.view) : onClose())}
         >
-          {t('checkin.next')}
+          {t(next.key)}
           <span aria-hidden="true">→</span>
-        </motion.button>
-      </motion.div>
+        </button>
+      </div>
     </section>
   )
 }

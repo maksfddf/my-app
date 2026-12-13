@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../lib/i18n'
+import { PhrasePicto } from '../components/phrase-pictos'
 import {
   MAX_PHRASES,
   loadPhrases,
@@ -9,32 +10,44 @@ import {
   savePhrases,
   startRecording,
   type CustomPhrase,
+  type PhraseCategory,
   type Recorder,
 } from '../lib/phrases'
 
-const DEFAULT_PHRASES = [
-  'phrase.pause',
-  'phrase.notNow',
-  'phrase.loud',
-  'phrase.noTalk',
-  'phrase.leave',
-  'phrase.help',
-  'phrase.okay',
-  'phrase.bright',
-  'phrase.quietPlace',
+const BUILT_IN: { key: string; category: PhraseCategory }[] = [
+  { key: 'phrase.pause', category: 'need' },
+  { key: 'phrase.notNow', category: 'no' },
+  { key: 'phrase.noTalk', category: 'no' },
+  { key: 'phrase.leave', category: 'need' },
+  { key: 'phrase.help', category: 'need' },
+  { key: 'phrase.quietPlace', category: 'need' },
+  { key: 'phrase.loud', category: 'body' },
+  { key: 'phrase.bright', category: 'body' },
+  { key: 'phrase.okay', category: 'feel' },
+  { key: 'phrase.tooMuch', category: 'overload' },
+  { key: 'phrase.noTouch', category: 'overload' },
 ]
 
-function speak(text: string, lang: 'ru' | 'en') {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = lang === 'ru' ? 'ru-RU' : 'en-US'
-  utterance.rate = 0.92
-  utterance.pitch = 1
-  window.speechSynthesis.speak(utterance)
+const BASE = import.meta.env.BASE_URL
+
+const CATEGORY_PICTO: Record<string, string> = {
+  need: 'help',
+  no: 'noTouch',
+  feel: 'okay',
+  body: 'loud',
+  people: 'help',
+  overload: 'overload',
 }
 
-export function PhrasesView() {
+const CATEGORIES: PhraseCategory[] = ['need', 'no', 'feel', 'body', 'people', 'overload']
+
+export function PhrasesView({
+  speechRate,
+  onSpeechRate,
+}: {
+  speechRate: number
+  onSpeechRate: (rate: number) => void
+}) {
   const { t, lang } = useT()
   const [custom, setCustom] = useState<CustomPhrase[]>(loadPhrases)
   const [draft, setDraft] = useState('')
@@ -46,8 +59,35 @@ export function PhrasesView() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [category, setCategory] = useState<'all' | PhraseCategory>('all')
+  const [addCategory, setAddCategory] = useState<PhraseCategory>('need')
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const closeRef = useRef<HTMLButtonElement | null>(null)
 
-  const builtIn = useMemo(() => DEFAULT_PHRASES.map((key) => t(key)), [t])
+  const speak = (text: string) => {
+    if (!('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = lang === 'ru' ? 'ru-RU' : 'en-US'
+    utterance.rate = speechRate
+    utterance.pitch = 1
+    window.speechSynthesis.speak(utterance)
+  }
+
+  const builtIn = useMemo(
+    () =>
+      BUILT_IN.map((item) => ({
+        text: t(item.key),
+        category: item.category,
+        picto: item.key.replace('phrase.', ''),
+      })),
+    [t]
+  )
+
+  const visibleBuiltIn = builtIn.filter((item) => category === 'all' || item.category === category)
+  const visibleCustom = custom.filter((item) => category === 'all' || item.category === category)
+  const pinned = custom.filter((item) => item.pinned)
+  const rest = visibleCustom.filter((item) => !item.pinned)
 
   const persist = (next: CustomPhrase[]) => {
     setCustom(next)
@@ -58,19 +98,53 @@ export function PhrasesView() {
     setShown(phrase.text)
     setShownAudio(phrase.audio ?? null)
     if (phrase.audio) playAudio(phrase.audio)
-    else if (voice) speak(phrase.text, lang)
+    else if (voice) speak(phrase.text)
   }
 
   const openBuiltIn = (text: string) => {
     setShown(text)
     setShownAudio(null)
-    if (voice) speak(text, lang)
+    if (voice) speak(text)
   }
 
   const replay = () => {
     if (shownAudio) playAudio(shownAudio)
-    else if (shown) speak(shown, lang)
+    else if (shown) speak(shown)
   }
+
+  useEffect(() => {
+    if (!shown) return
+    closeRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShown(null)
+        return
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const items = dialogRef.current.querySelectorAll<HTMLElement>('button, a[href], input')
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shown])
+
+  useEffect(() => {
+    if (!shown) return
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+    }
+  }, [shown])
 
   const addText = () => {
     const text = draft.trim()
@@ -79,9 +153,13 @@ export function PhrasesView() {
       setNotice(t('phrases.limit'))
       return
     }
-    persist([...custom, { id: newPhraseId(), text, createdAt: Date.now() }])
+    persist([...custom, { id: newPhraseId(), text, category: addCategory, createdAt: Date.now() }])
     setDraft('')
     setNotice(null)
+  }
+
+  const togglePin = (id: string) => {
+    persist(custom.map((item) => (item.id === id ? { ...item, pinned: !item.pinned } : item)))
   }
 
   const toggleRecording = async () => {
@@ -95,7 +173,10 @@ export function PhrasesView() {
         if (custom.length >= MAX_PHRASES) {
           setNotice(t('phrases.limit'))
         } else {
-          persist([...custom, { id: newPhraseId(), text, audio, createdAt: Date.now() }])
+          persist([
+            ...custom,
+            { id: newPhraseId(), text, audio, category: addCategory, createdAt: Date.now() },
+          ])
           setDraft('')
           setNotice(null)
         }
@@ -133,6 +214,21 @@ export function PhrasesView() {
     }
   }
 
+  const phraseButton = (phrase: CustomPhrase) => (
+    <button
+      key={phrase.id}
+      type="button"
+      className={`phrase-card is-own ${phrase.pinned ? 'is-pinned' : ''}`}
+      onClick={() => open(phrase)}
+    >
+      <span className="phrase-picto" aria-hidden="true">
+        <PhrasePicto name={CATEGORY_PICTO[phrase.category ?? 'need'] ?? 'help'} />
+      </span>
+      <span className="phrase-text">{phrase.text}</span>
+      {phrase.audio ? <span className="phrase-voice">{t('phrases.voice')}</span> : null}
+    </button>
+  )
+
   return (
     <section className="view" aria-labelledby="phrases-title">
       <div className="view-head">
@@ -153,21 +249,88 @@ export function PhrasesView() {
         <span className="hint">{t('phrases.speakHint')}</span>
       </div>
 
-      <div className="phrases-grid">
-        {builtIn.map((phrase) => (
-          <button key={phrase} type="button" className="phrase-card" onClick={() => openBuiltIn(phrase)}>
-            {phrase}
-          </button>
-        ))}
-        {custom.map((phrase) => (
-          <button key={phrase.id} type="button" className="phrase-card is-own" onClick={() => open(phrase)}>
-            {phrase.text}
-            {phrase.audio ? <span className="phrase-voice">{t('phrases.voice')}</span> : null}
+      <div className="rate-row" role="group" aria-label={t('phrases.rate')}>
+        <button
+          type="button"
+          className="mini-btn"
+          onClick={() => onSpeechRate(Math.max(0.7, Math.round((speechRate - 0.1) * 10) / 10))}
+          aria-label={t('phrases.slower')}
+        >
+          −
+        </button>
+        <span className="rate-value">
+          {t('phrases.rate')}: {speechRate.toFixed(1)}×
+        </span>
+        <button
+          type="button"
+          className="mini-btn"
+          onClick={() => onSpeechRate(Math.min(1.3, Math.round((speechRate + 0.1) * 10) / 10))}
+          aria-label={t('phrases.faster')}
+        >
+          +
+        </button>
+      </div>
+
+      <div className="chips" role="group" aria-label={t('phrases.cat.all')}>
+        <button
+          type="button"
+          className={`chip ${category === 'all' ? 'is-on' : ''}`}
+          aria-pressed={category === 'all'}
+          onClick={() => setCategory('all')}
+        >
+          {t('phrases.cat.all')}
+        </button>
+        {CATEGORIES.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={`chip ${category === item ? 'is-on' : ''}`}
+            aria-pressed={category === item}
+            onClick={() => setCategory(item)}
+          >
+            {t(`phrases.cat.${item}`)}
           </button>
         ))}
       </div>
 
+      {category === 'all' && pinned.length > 0 ? (
+        <>
+          <p className="eyebrow">{t('phrases.pinned')}</p>
+          <div className="phrases-grid">{pinned.map(phraseButton)}</div>
+        </>
+      ) : null}
+
+      <div className="phrases-grid">
+        {visibleBuiltIn.map((phrase) => (
+          <button
+            key={phrase.text}
+            type="button"
+            className="phrase-card"
+            onClick={() => openBuiltIn(phrase.text)}
+          >
+            <span className="phrase-picto" aria-hidden="true">
+              <img src={`${BASE}phrases/${phrase.picto}.png`} alt="" width={72} height={72} loading="lazy" />
+            </span>
+            <span className="phrase-text">{phrase.text}</span>
+          </button>
+        ))}
+        {(category === 'all' ? rest : visibleCustom).map(phraseButton)}
+      </div>
+
       <div className="add-phrase">
+        <div className="add-cat" role="group" aria-label={t('phrases.cat.all')}>
+          {CATEGORIES.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`mini-btn ${addCategory === item ? 'is-on' : ''}`}
+              aria-pressed={addCategory === item}
+              onClick={() => setAddCategory(item)}
+            >
+              {t(`phrases.cat.${item}`)}
+            </button>
+          ))}
+        </div>
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -192,7 +355,7 @@ export function PhrasesView() {
         </button>
       </div>
 
-      <p className="hint phrases-record-hint" role="status">
+      <p className="hint phrases-record-hint" role="status" aria-live="polite">
         {recording ? t('phrases.recording') : (notice ?? t('phrases.recordHint'))}
       </p>
 
@@ -201,7 +364,18 @@ export function PhrasesView() {
           {custom.map((phrase) => (
             <div key={phrase.id} className="custom-item">
               <span className="custom-text">{phrase.text}</span>
+              {phrase.category ? (
+                <span className="custom-cat">{t(`phrases.cat.${phrase.category}`)}</span>
+              ) : null}
               {phrase.audio ? <span className="phrase-voice">{t('phrases.voice')}</span> : null}
+              <button
+                type="button"
+                className={`entry-remove ${phrase.pinned ? 'is-on' : ''}`}
+                aria-pressed={Boolean(phrase.pinned)}
+                onClick={() => togglePin(phrase.id)}
+              >
+                {phrase.pinned ? t('phrases.unpin') : t('phrases.pin')}
+              </button>
               {confirmId === phrase.id ? (
                 <span className="entry-confirm">
                   <span>{t('phrases.confirm')}</span>
@@ -236,14 +410,25 @@ export function PhrasesView() {
       ) : null}
 
       {shown ? (
-        <div className="phrase-overlay" role="dialog" aria-modal="true" aria-label={t('phrases.aria')}>
+        <div
+          className="phrase-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('phrases.aria')}
+          ref={dialogRef}
+        >
           <p className="phrase-echo">{shown}</p>
           <div className="phrase-actions">
             <button type="button" className="btn" onClick={replay}>
               {t('phrases.repeat')}
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => setShown(null)}>
-              {t('phrases.close')}
+            <button
+              ref={closeRef}
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShown(null)}
+            >
+              {t('phrases.cardClose')}
             </button>
           </div>
         </div>

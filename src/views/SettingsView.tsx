@@ -3,6 +3,7 @@ import { useT } from '../lib/i18n'
 import { Card, Slider, Toggle } from '../components/ui'
 
 const THEMES: { id: ThemeId; key: string; bg: string; accent: string }[] = [
+  { id: 'quiet', key: 'theme.quiet', bg: '#0a0a0b', accent: '#d8d2c8' },
   { id: 'day', key: 'theme.day', bg: '#fffaf2', accent: '#d9824a' },
   { id: 'night', key: 'theme.night', bg: '#231d18', accent: '#f0b27a' },
   { id: 'mist', key: 'theme.mist', bg: '#172428', accent: '#a3c9cf' },
@@ -12,8 +13,8 @@ const THEMES: { id: ThemeId; key: string; bg: string; accent: string }[] = [
 
 const SCALES = [
   { value: 1, key: 'scale.default' },
-  { value: 1.08, key: 'scale.larger' },
-  { value: 1.16, key: 'scale.largest' },
+  { value: 1.3, key: 'scale.larger' },
+  { value: 1.5, key: 'scale.largest' },
 ]
 
 export function SettingsView({
@@ -107,7 +108,8 @@ export function SettingsView({
               aria-pressed={Math.abs(settings.fontScale - scale.value) < 0.001}
               onClick={() => update({ fontScale: scale.value })}
             >
-              {t(scale.key)}
+              {t(scale.key)}{' '}
+              <span className="seg-num">{scale.value === 1 ? '1' : scale.value}</span>
             </button>
           ))}
         </div>
@@ -149,6 +151,33 @@ export function SettingsView({
         </div>
       </Card>
 
+      <Card className="setting-card">
+        <div className="setting-row">
+          <div>
+            <p className="setting-name">{t('settings.sos')}</p>
+            <p className="setting-desc">{t('settings.sosDesc')}</p>
+          </div>
+        </div>
+        <label className="field">
+          <span>{t('settings.sosName')}</span>
+          <input
+            value={settings.sosName}
+            maxLength={40}
+            onChange={(event) => update({ sosName: event.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span>{t('settings.sosPhone')}</span>
+          <input
+            value={settings.sosPhone}
+            inputMode="tel"
+            maxLength={24}
+            placeholder="+7 …"
+            onChange={(event) => update({ sosPhone: event.target.value })}
+          />
+        </label>
+      </Card>
+
       <Card className="about-card">
         <p className="setting-name">{t('settings.never')}</p>
         <ul className="plain-list">
@@ -157,6 +186,7 @@ export function SettingsView({
           <li>{t('settings.never3')}</li>
           <li>{t('settings.never4')}</li>
         </ul>
+        <p className="hint">{t('settings.credits')}</p>
         <button
           type="button"
           className="btn btn-ghost"
