@@ -18,15 +18,13 @@ export interface Settings {
 }
 
 const KEY = 'tikho.settings.v1'
+const THEME_KEY = 'tikho.theme.v2'
 
 const prefersReducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const prefersLight =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches
-
 export const DEFAULTS: Settings = {
-  theme: prefersLight ? 'day' : 'night',
+  theme: 'night',
   dim: 0.05,
   fontScale: 1,
   reduceMotion: prefersReducedMotion,
@@ -43,9 +41,12 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY)
     if (!raw) return { ...DEFAULTS }
     const parsed = JSON.parse(raw) as Partial<Settings>
+    const themeLocked = localStorage.getItem(THEME_KEY) !== null
+    if (!themeLocked) localStorage.setItem(THEME_KEY, 'night')
     return {
       ...DEFAULTS,
       ...parsed,
+      theme: themeLocked ? (parsed.theme ?? DEFAULTS.theme) : DEFAULTS.theme,
       volumes: { ...DEFAULTS.volumes, ...(parsed.volumes ?? {}) },
     }
   } catch {

@@ -1,4 +1,5 @@
 import { Breathing, PATTERNS } from '../components/Breathing'
+import { QuietTimer } from '../components/QuietTimer'
 import { Card } from '../components/ui'
 import { useT } from '../lib/i18n'
 
@@ -40,6 +41,8 @@ export function BreatheView({
       <Card className="breath-card">
         <Breathing pattern={pattern} calm={calm} />
       </Card>
+
+      <QuietTimer calm={calm} />
 
       <p className="note">{t('breathe.note')}</p>
     </section>

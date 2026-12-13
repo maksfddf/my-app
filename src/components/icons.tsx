@@ -114,6 +114,13 @@ export const BreezeIcon = ({ className }: IconProps) => (
   </svg>
 )
 
+export const GuideIcon = ({ className }: IconProps) => (
+  <svg {...base} className={className}>
+    <path d="M6 4.5h9.5A2.5 2.5 0 0 1 18 7v12.5H8.5A2.5 2.5 0 0 1 6 17V4.5Z" />
+    <path d="M9.2 8.6h5.6M9.2 12h5.6M9.2 15.4h3.4" />
+  </svg>
+)
+
 export const CalmIcon = ({ className }: IconProps) => (
   <svg {...base} className={className}>
     <path d="M20.2 13.4A8.2 8.2 0 0 1 10.6 3.8a8.4 8.4 0 1 0 9.6 9.6Z" />

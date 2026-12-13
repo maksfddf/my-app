@@ -22,6 +22,7 @@ function Face({ mood }: { mood: MoodFace }) {
 export function JournalView() {
   const { t, lang } = useT()
   const [entries, setEntries] = useState<JournalEntry[]>(loadEntries)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const persist = (next: JournalEntry[]) => {
     setEntries(next)
@@ -104,14 +105,27 @@ export function JournalView() {
                   </span>
                 ) : null}
                 <span className="entry-time">{formatStamp(entry.ts, lang)}</span>
-                <button
-                  type="button"
-                  className="entry-remove"
-                  onClick={() => remove(entry.id)}
-                  aria-label={t('journal.delete')}
-                >
-                  ×
-                </button>
+                {confirmId === entry.id ? (
+                  <div className="entry-confirm" role="group" aria-label={t('journal.confirm')}>
+                    <span>{t('journal.confirm')}</span>
+                    <button type="button" className="chip is-on" onClick={() => remove(entry.id)}>
+                      {t('journal.confirmYes')}
+                    </button>
+                    <button type="button" className="chip" onClick={() => setConfirmId(null)}>
+                      {t('journal.confirmNo')}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="entry-remove"
+                    onClick={() => setConfirmId(entry.id)}
+                    aria-label={t('journal.delete')}
+                  >
+                    <span className="entry-remove-x" aria-hidden="true">×</span>
+                    <span>{t('journal.delete')}</span>
+                  </button>
+                )}
               </div>
               <div className="entry-tags" role="group" aria-label={t('journal.top')}>
                 {HELP_KEYS.map((tag) => (

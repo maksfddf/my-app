@@ -1,3 +1,5 @@
+const BASE = import.meta.env.BASE_URL
+
 export type MoodId =
   | 'excited'
   | 'joyful'
@@ -18,18 +20,18 @@ export interface MoodFace {
 }
 
 export const MOODS: MoodFace[] = [
-  { id: 'excited', img: '/moods/excited.png' },
-  { id: 'joyful', img: '/moods/joyful.png' },
-  { id: 'grateful', img: '/moods/grateful.png' },
-  { id: 'energized', img: '/moods/energized.png' },
-  { id: 'sensitive', img: '/moods/sensitive.png' },
-  { id: 'confused', img: '/moods/confused.png' },
-  { id: 'bored', img: '/moods/bored.png' },
-  { id: 'stressed', img: '/moods/stressed.png' },
-  { id: 'angry', img: '/moods/angry.png' },
-  { id: 'insecure', img: '/moods/insecure.png' },
-  { id: 'hurt', img: '/moods/hurt.png' },
-  { id: 'guilty', img: '/moods/guilty.png' },
+  { id: 'excited', img: `${BASE}moods/excited.png` },
+  { id: 'joyful', img: `${BASE}moods/joyful.png` },
+  { id: 'grateful', img: `${BASE}moods/grateful.png` },
+  { id: 'energized', img: `${BASE}moods/energized.png` },
+  { id: 'sensitive', img: `${BASE}moods/sensitive.png` },
+  { id: 'confused', img: `${BASE}moods/confused.png` },
+  { id: 'bored', img: `${BASE}moods/bored.png` },
+  { id: 'stressed', img: `${BASE}moods/stressed.png` },
+  { id: 'angry', img: `${BASE}moods/angry.png` },
+  { id: 'insecure', img: `${BASE}moods/insecure.png` },
+  { id: 'hurt', img: `${BASE}moods/hurt.png` },
+  { id: 'guilty', img: `${BASE}moods/guilty.png` },
 ]
 
 export interface JournalEntry {
