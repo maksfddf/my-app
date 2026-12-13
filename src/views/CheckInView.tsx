@@ -7,7 +7,7 @@ import {
   useSpring,
 } from 'framer-motion'
 import { MOODS, newEntry, loadEntries, saveEntries, type MoodFace, type MoodId } from '../lib/journal'
-import { useT } from '../lib/i18n'
+import { useT, tr, type Lang } from '../lib/i18n'
 import { CloseIcon } from '../components/icons'
 
 function ExpandIcon() {
@@ -33,6 +33,8 @@ function MoodCard({
   index,
   active,
   label,
+  altLabel,
+  altLang,
   onPick,
   haptics,
 }: {
@@ -40,6 +42,8 @@ function MoodCard({
   index: number
   active: boolean
   label: string
+  altLabel: string
+  altLang: Lang
   onPick: (id: MoodId) => void
   haptics: boolean
 }) {
@@ -75,7 +79,7 @@ function MoodCard({
       type="button"
       className={`mood ${active ? 'is-on' : ''}`}
       aria-pressed={active}
-      aria-label={label}
+      aria-labelledby={`mood-${mood.id}-name mood-${mood.id}-alt`}
       initial={reduce ? false : { opacity: 0, y: 26, scale: 0.82 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: 'spring', stiffness: 180, damping: 15, delay: 0.05 + index * 0.035 }}
@@ -91,7 +95,8 @@ function MoodCard({
     >
       <motion.span className="mood-shine" style={{ background: shine }} aria-hidden="true" />
       <img src={mood.img} alt="" width={120} height={120} draggable={false} />
-      <span className="mood-name">{label}</span>
+      <span className="mood-name" id={`mood-${mood.id}-name`}>{label}</span>
+      <span className="sr-only" id={`mood-${mood.id}-alt`} lang={altLang}>{altLabel}</span>
     </motion.button>
   )
 }
@@ -189,6 +194,8 @@ export function CheckInView({
             index={index}
             active={picked === mood.id}
             label={t(`mood.${mood.id}`)}
+            altLabel={tr(lang === 'ru' ? 'en' : 'ru', `mood.${mood.id}`)}
+            altLang={lang === 'ru' ? 'en' : 'ru'}
             onPick={pick}
             haptics={haptics}
           />

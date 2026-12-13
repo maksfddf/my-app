@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { MotionConfig } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { engine, SOUND_IDS, type SoundId } from './lib/audio'
 import { useSettings } from './lib/settings'
 import { LangProvider, tr } from './lib/i18n'
@@ -184,7 +184,7 @@ export default function App() {
             aria-label={t('nav.home')}
           >
             <span className={`brand-mark ${playing ? 'is-live' : ''}`} aria-hidden="true">
-              <img src="/icon-192.png" alt="" width={30} height={30} />
+              <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width={30} height={30} />
             </span>
             <span className="brand-name">{t('brand')}</span>
             <span className="brand-note">{t('brand.note')}</span>
@@ -245,35 +245,46 @@ export default function App() {
         </header>
 
         <main className="main" id="main" ref={mainRef}>
-          {tab === 'checkin' ? (
-            <CheckInView
-              haptics={settings.haptics}
-              onClose={() => setTab('listen')}
-              onMenu={() => setTab('settings')}
-            />
-          ) : null}
-          {tab === 'listen' ? (
-            <ListenView
-              volumes={settings.volumes}
-              master={settings.master}
-              onVolume={setVolume}
-              onMaster={(value) => update({ master: value })}
-              onStopAll={() => applyMix(EMPTY)}
-              onPreset={applyMix}
-              calm={settings.reduceMotion}
-            />
-          ) : null}
-          {tab === 'breathe' ? (
-            <BreatheView
-              patternId={settings.pattern}
-              onPattern={(pattern) => update({ pattern })}
-              calm={settings.reduceMotion}
-            />
-          ) : null}
-          {tab === 'ground' ? <GroundView haptics={settings.haptics} /> : null}
-          {tab === 'phrases' ? <PhrasesView /> : null}
-          {tab === 'journal' ? <JournalView /> : null}
-          {tab === 'settings' ? <SettingsView settings={settings} update={update} /> : null}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              className="tab-panel"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {tab === 'checkin' ? (
+                <CheckInView
+                  haptics={settings.haptics}
+                  onClose={() => setTab('listen')}
+                  onMenu={() => setTab('settings')}
+                />
+              ) : null}
+              {tab === 'listen' ? (
+                <ListenView
+                  volumes={settings.volumes}
+                  master={settings.master}
+                  onVolume={setVolume}
+                  onMaster={(value) => update({ master: value })}
+                  onStopAll={() => applyMix(EMPTY)}
+                  onPreset={applyMix}
+                  calm={settings.reduceMotion}
+                />
+              ) : null}
+              {tab === 'breathe' ? (
+                <BreatheView
+                  patternId={settings.pattern}
+                  onPattern={(pattern) => update({ pattern })}
+                  calm={settings.reduceMotion}
+                />
+              ) : null}
+              {tab === 'ground' ? <GroundView haptics={settings.haptics} /> : null}
+              {tab === 'phrases' ? <PhrasesView /> : null}
+              {tab === 'journal' ? <JournalView /> : null}
+              {tab === 'settings' ? <SettingsView settings={settings} update={update} /> : null}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         <nav className="dock" aria-label="Sections">

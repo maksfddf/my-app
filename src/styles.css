@@ -627,7 +627,8 @@ html[data-theme='day'] .card {
 }
 
 .btn-primary:hover {
-  background: color-mix(in srgb, var(--accent) 88%, white);
+  background: var(--accent);
+  filter: brightness(1.06);
 }
 
 .btn-ghost {
@@ -1314,13 +1315,21 @@ html[data-theme='day'] .card {
 }
 
 .entry-remove {
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
   background: none;
   color: var(--muted);
-  font-size: 1.25rem;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.entry-remove-x {
+  font-size: 1rem;
   line-height: 1;
-  padding: 4px 8px;
-  border-radius: 10px;
 }
 
 .entry-remove:hover {
@@ -2342,4 +2351,93 @@ html[data-motion='reduced'] .card {
   .master-orb {
     width: 112px;
   }
+}
+
+.timer-card {
+  margin-top: 14px;
+}
+
+.timer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.timer-head h3 {
+  margin: 2px 0 0;
+}
+
+.timer-options {
+  margin: 0;
+}
+
+.timer-options .chip {
+  padding: 6px 12px;
+}
+
+.timer-body {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.timer-ring {
+  --timer-left: 1;
+  position: relative;
+  width: 128px;
+  height: 128px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--timer-left) * 1turn), var(--line) 0);
+}
+
+.timer-ring::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.timer-ring.is-running {
+  transition: background 0.95s linear;
+}
+
+.timer-ring.is-done {
+  background: conic-gradient(var(--accent) 1turn, var(--accent) 0);
+}
+
+.timer-count {
+  position: relative;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 180px;
+}
+
+.entry-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.entry-confirm .chip {
+  padding: 4px 10px;
 }

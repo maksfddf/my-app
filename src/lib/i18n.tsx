@@ -90,6 +90,22 @@ const D: Record<string, [string, string]> = {
     'If it feels uncomfortable, stop. Breath holds are optional: the 6 · 6 rhythm works without them.',
   ],
 
+  'timer.eyebrow': ['сколько ждать', 'how long to wait'],
+  'timer.title': ['Тихая пауза', 'Quiet pause'],
+  'timer.length': ['Длительность паузы', 'Pause length'],
+  'timer.30': ['30 с', '30 s'],
+  'timer.60': ['1 мин', '1 min'],
+  'timer.120': ['2 мин', '2 min'],
+  'timer.start': ['Запустить', 'Start'],
+  'timer.stop': ['Остановить', 'Stop'],
+  'timer.again': ['Ещё раз', 'Again'],
+  'timer.done': ['время вышло', 'time is up'],
+  'timer.hint': [
+    'Кольцо показывает, сколько осталось. Галочка поставится сама, когда время выйдет.',
+    'The ring shows what is left. It finishes on its own, no alarm sound.',
+  ],
+  'timer.hintCalm': ['Без звука и без движения: только кольцо.', 'No sound and no motion: just the ring.'],
+
   'ground.eyebrow': ['когда уносит', 'when it floods'],
   'ground.title': ['Опора', 'Ground'],
   'ground.lede': [
@@ -173,6 +189,9 @@ const D: Record<string, [string, string]> = {
     'Empty for now. Entries appear here and stay on this device only.',
   ],
   'journal.delete': ['Удалить запись', 'Delete entry'],
+  'journal.confirm': ['Удалить эту запись?', 'Delete this entry?'],
+  'journal.confirmYes': ['Удалить', 'Delete'],
+  'journal.confirmNo': ['Оставить', 'Keep'],
   'mood.title': ['Как вы сейчас?', 'How are you now?'],
   'mood.lede': [
     'Одно нажатие. Правильного ответа нет.',

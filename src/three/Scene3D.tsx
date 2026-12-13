@@ -596,9 +596,11 @@ let heroModel: Promise<string | null> | null = null
 
 function loadHeroModel() {
   if (!heroModel) {
-    heroModel = fetch('/models/manifest.json')
+    heroModel = fetch(`${import.meta.env.BASE_URL}models/manifest.json`)
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { hero?: string | null } | null) => (data?.hero ? `/models/${data.hero}` : null))
+      .then((data: { hero?: string | null } | null) =>
+        data?.hero ? `${import.meta.env.BASE_URL}models/${data.hero}` : null,
+      )
       .catch(() => null)
   }
   return heroModel
