@@ -2441,3 +2441,42 @@ html[data-motion='reduced'] .card {
 .entry-confirm .chip {
   padding: 4px 10px;
 }
+
+/* ---------- own phrases ---------- */
+
+.btn-small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+}
+
+.phrase-card.is-own {
+  border-style: dashed;
+}
+
+.phrase-voice {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.custom-item {
+  flex-wrap: wrap;
+}
+
+.custom-item .custom-text {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.custom-item .entry-remove {
+  margin-left: auto;
+}
+
+.phrases-record-hint {
+  margin-top: 12px;
+  min-height: 1.3em;
+}
