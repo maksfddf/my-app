@@ -309,7 +309,7 @@ export function PhrasesView({
             onClick={() => openBuiltIn(phrase.text)}
           >
             <span className="phrase-picto" aria-hidden="true">
-              <img src={`${BASE}phrases/${phrase.picto}.png`} alt="" width={72} height={72} loading="lazy" />
+              <img src={`${BASE}phrases/${phrase.picto}.png?v=2`} alt="" width={72} height={72} loading="lazy" />
             </span>
             <span className="phrase-text">{phrase.text}</span>
           </button>

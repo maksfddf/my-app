@@ -21,18 +21,18 @@ export interface MoodFace {
 }
 
 export const MOODS: MoodFace[] = [
-  { id: 'excited', tint: '#f6a8c0', img: `${BASE}moods/excited.png` },
-  { id: 'joyful', tint: '#ff9ab8', img: `${BASE}moods/joyful.png` },
-  { id: 'grateful', tint: '#c0a6ee', img: `${BASE}moods/grateful.png` },
-  { id: 'energized', tint: '#9cd8ef', img: `${BASE}moods/energized.png` },
-  { id: 'sensitive', tint: '#a9d4ee', img: `${BASE}moods/sensitive.png` },
-  { id: 'confused', tint: '#9fb8ee', img: `${BASE}moods/confused.png` },
-  { id: 'bored', tint: '#b6d3ad', img: `${BASE}moods/bored.png` },
-  { id: 'stressed', tint: '#8ed0b1', img: `${BASE}moods/stressed.png` },
-  { id: 'angry', tint: '#f3ab7b', img: `${BASE}moods/angry.png` },
-  { id: 'insecure', tint: '#f4c984', img: `${BASE}moods/insecure.png` },
-  { id: 'hurt', tint: '#f6c866', img: `${BASE}moods/hurt.png` },
-  { id: 'guilty', tint: '#f0dc84', img: `${BASE}moods/guilty.png` },
+  { id: 'excited', tint: '#f6a8c0', img: `${BASE}moods/excited.png?v=2` },
+  { id: 'joyful', tint: '#ff9ab8', img: `${BASE}moods/joyful.png?v=2` },
+  { id: 'grateful', tint: '#c0a6ee', img: `${BASE}moods/grateful.png?v=2` },
+  { id: 'energized', tint: '#9cd8ef', img: `${BASE}moods/energized.png?v=2` },
+  { id: 'sensitive', tint: '#a9d4ee', img: `${BASE}moods/sensitive.png?v=2` },
+  { id: 'confused', tint: '#9fb8ee', img: `${BASE}moods/confused.png?v=2` },
+  { id: 'bored', tint: '#b6d3ad', img: `${BASE}moods/bored.png?v=2` },
+  { id: 'stressed', tint: '#8ed0b1', img: `${BASE}moods/stressed.png?v=2` },
+  { id: 'angry', tint: '#f3ab7b', img: `${BASE}moods/angry.png?v=2` },
+  { id: 'insecure', tint: '#f4c984', img: `${BASE}moods/insecure.png?v=2` },
+  { id: 'hurt', tint: '#f6c866', img: `${BASE}moods/hurt.png?v=2` },
+  { id: 'guilty', tint: '#f0dc84', img: `${BASE}moods/guilty.png?v=2` },
 ]
 
 export interface JournalEntry {
